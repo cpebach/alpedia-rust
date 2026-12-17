@@ -1,0 +1,26 @@
+# alpedia-rust 全体の Cargo ワークスペース（P0）
+# 作る・テストするときの決まりは dev/native/README.md と build_windows.bat / test_windows.bat のまま
+# （crate のフォルダで cargo を実行してよい。ワークスペースはロックファイルとプロファイルだけを共有させる）
+[workspace]
+resolver = "2"
+members = [
+    "dev/native/alpedia_core",
+    "dev/native/alpedia_view",
+    "crates/alpedia_mod_api",
+]
+
+[workspace.package]
+edition = "2021"
+
+# alpedia_core / alpedia_view の [profile] はワークスペースのここに置く
+# （メンバー側に [profile] を書くと「無視される」警告になる）
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+
+# CI（.github/workflows/ci.yml）でテストのために作るとき：速く作る（リンク時の最適化をしない・並列に作る）
+[profile.ci]
+inherits = "release"
+lto = false
+codegen-units = 16

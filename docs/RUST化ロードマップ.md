@@ -21,7 +21,7 @@
 
 ## フェーズ
 
-- [ ] **P0 足場** — Cargo ワークスペース整備（alpedia_core / alpedia_view / alpedia_mod_api / alpedia_app）、CI で cargo test + pytest の両方を回す
+- [x] **P0 足場** — Cargo ワークスペース整備（リポジトリ直下に `Cargo.toml`。メンバー: `dev/native/alpedia_core` / `dev/native/alpedia_view` / `crates/alpedia_mod_api`）。`[profile]` はルートへ集約、CI の rust-cache はルート target へ変更。MOD API 第一案 `crates/alpedia_mod_api`（`AlpediaMod` trait・`GameEvent`・`ModRegistry`。cargo test 通し）を作る。alpedia_app（CPython なしの単体バイナリ）は P5 で起こす
 - [ ] **P1 dev/main の残 Python（約 2,300 行）** — `rail.py(789)` `tutorial_drone.py(220)` `bedlift.py(135)` `client_rs/map_screen.py(494)` `client_rs/seat_screen.py(147)` `config.py` `paths.py` `log.py` `content.py` `netclient/netserver` `fastphys.py` `extensions.py` `terrain_earth.py` `tutorial*.py` `winperf.py` → alpedia_core へ
 - [ ] **P2 MOD 実行系の Rust 化** — `modcode`/`modmeta`/`hooks` の MOD 呼び出しを Rust 側ネイティブ登録に拡張（`alpedia_mod_api` クレート）。addon イベント・ブロック定義・GUI パネルの trait を決める
 - [ ] **P3 MOD 本体の移植（約 15,600 行）** — 大きい順: `story/addon.py(2257)` `megalopolis/transit.py(1471)` `city/cities.py(1009)` `megalopolis/addon.py(817)` `story/sites.py(702)` `story/programs.py(605)` `megalopolis/build.py(566)` `city/cliffside.py(533)` `city/ui.py(532)` `city/client.py(344)` `story/client.py(457)` `city/citylife.py(485)` `city/settlements.py(451)` `city/metro.py(395)` `scenario_blocks/addon.py(355)` `city/blockify.py(297)` `city/politics.py(285)` …（計62ファイル。MOD ごとに分支・`test_story.py` 等は移植後も通す）
@@ -39,3 +39,4 @@
 | 日付 | やったこと |
 |---|---|
 | 2026-12-17 | リポジトリ作成（alpedia 1a99ed1 をフォーク）、ロードマップ策定 |
+| 2026-12-17 | **P0 完了**: ルート Cargo ワークスペース化（core/view/mod_api）＋ MOD API 第一案 `alpedia_mod_api`（テスト付き）＋ CI 修正 |

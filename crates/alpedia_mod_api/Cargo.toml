@@ -1,0 +1,7 @@
+[package]
+name = "alpedia_mod_api"
+version = "0.1.0"
+description = "Alpedia の Rust MOD API（P2 設計の第一案）。ゲーム本体（alpedia_core）とは依存しない形にして、MOD 側はこれだけ見れば書けるようにする。"
+edition.workspace = true
+
+[dependencies]

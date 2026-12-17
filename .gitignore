@@ -9,6 +9,8 @@ dev/cache/
 dev/native/alpedia_core/target/
 dev/native/alpedia_view/target/
 dev/native/build_log.txt
+# alpedia-rust: ルート Cargo ワークスペースのビルド途中（alpedia_core/alpedia_view の中の target は従来どおり別でよい）
+/target/
 # パッケージ版（作った物・ダウンロードの置き場）
 packages/windows/Alpedia/
 packages/windows/dist/
