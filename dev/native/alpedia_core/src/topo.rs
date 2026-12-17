@@ -6,8 +6,11 @@ use std::collections::{HashMap, HashSet};
 
 const DIRS: [[i64; 3]; 6] = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
 
+/// 角ばった見た目で面を引く位置（丸い形の半径に対する倍率。main.shape.FACET_SCALE）
+pub const FACET_SCALE: f64 = 0.97;
+
 /// itertools.product((0,1), repeat=3) の順（OFFS8）
-fn offs8(k: usize) -> [i64; 3] {
+pub(crate) fn offs8(k: usize) -> [i64; 3] {
     [((k >> 2) & 1) as i64, ((k >> 1) & 1) as i64, (k & 1) as i64]
 }
 
@@ -298,13 +301,13 @@ pub fn contacts(cells: &[[i64; 3]], pos: &[f64], frames: &[f64], cen: &[[f64; 3]
     (ctype, cidx)
 }
 
-/// 角ばった見た目の「長さ」：面の向き（軸・辺・角の 7 種）への射影の最大 ÷ 0.97（shape.facet_norm と同じ）
+/// 角ばった見た目の「長さ」：面の向き（軸・辺・角の 7 種）への射影の最大 ÷ FACET_SCALE（shape.facet_norm と同じ）
 fn facet_norm(v: [f64; 3]) -> f64 {
     let a = [v[0].abs(), v[1].abs(), v[2].abs()];
     let s2 = 1.0 / 2f64.sqrt();
     let s3 = 1.0 / 3f64.sqrt();
     let c = [a[0], a[1], a[2], (a[0] + a[1]) * s2, (a[0] + a[2]) * s2, (a[1] + a[2]) * s2, (a[0] + a[1] + a[2]) * s3];
-    c.iter().cloned().fold(f64::NEG_INFINITY, f64::max) / 0.97
+    c.iter().cloned().fold(f64::NEG_INFINITY, f64::max) / FACET_SCALE
 }
 
 /// 形の距離場（芯からの距離 − r、格子は lo + 番号 / k）。prims：(種類 0 点・1 線・2 三角形, 頂点3つ, 角ばらせるか)。

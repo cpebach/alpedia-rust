@@ -15,6 +15,17 @@ use super::construct::{arr, bv, cell_of, fv, iarr, iv, opt, v3, v3s, R, V3};
 use super::imp;
 use super::shape_tables::{HULL_START, HULL_TRIS};
 
+/// main/shape.py の OFFS8（itertools.product((0,1), repeat=3) の順）
+#[pyfunction]
+pub fn shape_offs8() -> Vec<Vec<i64>> {
+    (0..8).map(|k| crate::topo::offs8(k).to_vec()).collect()
+}
+
+/// main/shape.py の FACET_SCALE（topo.rs と共有）
+#[pyfunction]
+pub fn shape_facet_scale() -> f64 {
+    crate::topo::FACET_SCALE
+}
 
 /// 等値面：(頂点 (n,3)、三角形 (m,3)、None、None)。頂点は配列の番号 × spacing、値が level 以下の所を中とする
 #[pyfunction]

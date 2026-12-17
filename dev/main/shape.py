@@ -9,15 +9,13 @@
 この形は描画（マーチングキューブでメッシュ化し、ボクセルの8頂点で変形させる）と
 当たり判定（地面・プレイヤー・構築物どうし）の両方で使う。
 """
-import itertools
-
 from . import native
 
 _c = native.require()
 
-OFFS8 = [tuple(int(x) for x in o) for o in itertools.product((0, 1), repeat=3)]
-# かたい素材の角ばった見た目：面の位置（丸い形の半径に対して。Rust の topo.rs と同じ）
-FACET_SCALE = 0.97
+OFFS8 = [tuple(int(x) for x in o) for o in _c.shape_offs8()]
+# かたい素材の角ばった見た目：面の位置（丸い形の半径に対して。Rust の topo.rs と同じ値）
+FACET_SCALE = _c.shape_facet_scale()
 
 marching_cubes = _c.shape_marching_cubes
 Csr = _c.Csr

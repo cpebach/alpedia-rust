@@ -7,7 +7,7 @@
 """
 from . import native
 
-PARALLEL_MIN_VOXELS = 256     # これ以上のボクセル数ならボクセルごとに複数コアで計算（Rust 側 game::construct::PARALLEL_MIN_VOXELS と同じ値）
+PARALLEL_MIN_VOXELS = native.require().construct_parallel_min_voxels()   # これ以上のボクセル数ならボクセルごとに複数コアで計算（Rust game::construct::PARALLEL_MIN_VOXELS）
 
 
 def _core():

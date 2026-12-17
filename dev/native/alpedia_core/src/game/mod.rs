@@ -335,6 +335,8 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(shape::shape_mesh_for, m)?)?;
     m.add_function(wrap_pyfunction!(shape::shape_closest_on_shape, m)?)?;
     m.add_function(wrap_pyfunction!(shape::shape_collision_proxies, m)?)?;
+    m.add_function(wrap_pyfunction!(shape::shape_offs8, m)?)?;
+    m.add_function(wrap_pyfunction!(shape::shape_facet_scale, m)?)?;
     m.add_class::<world::AsPlayer>()?;
     m.add_function(wrap_pyfunction!(world::world_default_bodies, m)?)?;
     m.add_function(wrap_pyfunction!(world::world_read_json, m)?)?;
@@ -346,6 +348,8 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(construct::construct_dir_index, m)?)?;
     m.add_function(wrap_pyfunction!(construct::construct_clean_dev, m)?)?;
     m.add_function(wrap_pyfunction!(construct::construct_native_planets, m)?)?;
+    m.add_function(wrap_pyfunction!(construct::construct_tables, m)?)?;
+    m.add_function(wrap_pyfunction!(construct::construct_parallel_min_voxels, m)?)?;
     m.add_function(wrap_pyfunction!(devstate::devstate_normalize, m)?)?;
     m.add_function(wrap_pyfunction!(devstate::devstate_fill, m)?)?;
     m.add_function(wrap_pyfunction!(devstate::devstate_to_saved, m)?)?;

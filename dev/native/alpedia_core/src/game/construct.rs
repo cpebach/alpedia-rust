@@ -53,6 +53,28 @@ pub fn joint_pairs(d: usize) -> [(usize, usize); 4] {
     o
 }
 
+/// main/construct.py の定数表（Python 側は import 時に一度だけ受け取って numpy 配列化する。計算は Rust 一本）
+#[pyfunction]
+pub fn construct_tables<'py>(py: Python<'py>) -> R<Bound<'py, PyDict>> {
+    let d = PyDict::new_bound(py);
+    let vv = |rows: &[[i64; 3]]| -> Vec<Vec<i64>> { rows.iter().map(|r| r.to_vec()).collect() };
+    d.set_item("corner_bits", CORNER_BITS.iter().map(|c| c.to_vec()).collect::<Vec<_>>())?;
+    d.set_item("rest_unit", CORNER_BITS.iter().map(|c| c.iter().map(|x| x - 0.5).collect::<Vec<_>>()).collect::<Vec<_>>())?;
+    d.set_item("dirs", vv(&DIRS))?;
+    d.set_item("dir_names", vec!["+X", "-X", "+Y", "-Y", "+Z", "-Z"])?;
+    d.set_item("face_quads", (0..6).map(|i| face_quad(i).iter().map(|&c| c as i64).collect::<Vec<_>>()).collect::<Vec<_>>())?;
+    d.set_item("joint_pairs", (0..6).map(|i| joint_pairs(i).iter().map(|(a, b)| vec![*a as i64, *b as i64]).collect::<Vec<_>>()).collect::<Vec<_>>())?;
+    d.set_item("edge_pairs", (0..8).flat_map(|a| (a + 1..8).map(move |b| vec![a as i64, b as i64])).collect::<Vec<_>>())?;
+    d.set_item("contact_soft", CONTACT_SOFT)?;
+    Ok(d)
+}
+
+/// main/fastphys.py の PARALLEL_MIN_VOXELS（Rust が単一の真実）
+#[pyfunction]
+pub fn construct_parallel_min_voxels() -> usize {
+    PARALLEL_MIN_VOXELS
+}
+
 // ---------------------------------------------------------------- 小さな道具
 
 pub fn np(py: Python<'_>) -> R<Bound<'_, PyModule>> {
