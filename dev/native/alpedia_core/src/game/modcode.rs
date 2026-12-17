@@ -304,6 +304,13 @@ pub fn modcode_world_addons<'py>(py: Python<'py>, mod_ids: &Bound<'py, PyAny>, e
             }
         }
     }
+    // Rust ネイティブ MOD（alpedia_mod_api の register / register_factory で登録された物）。
+    // MOD を選ばずに常に入るので、MOD 無しワールドでも遊べる
+    for a in alpedia_mod_api::make_all() {
+        let nm = a.name().to_string();
+        out.append(super::modbridge::NativeAddon::wrap(py, a)?)?;
+        log(py)?.call_method1("info", ("MOD のプログラムを読み込み（ネイティブ）: %s", nm))?;
+    }
     Ok(out)
 }
 

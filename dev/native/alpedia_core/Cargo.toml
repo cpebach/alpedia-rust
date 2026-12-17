@@ -16,6 +16,8 @@ rayon = "1.10"
 nalgebra = "0.33"
 flate2 = "1"
 socket2 = { version = "0.5", features = ["all"] }
+# Rust ネイティブ MOD の登録表と Addon trait（game/modbridge.rs が包んで world.addons に足す）
+alpedia_mod_api = { path = "../../../crates/alpedia_mod_api" }
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"

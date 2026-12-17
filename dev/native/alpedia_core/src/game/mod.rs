@@ -23,6 +23,7 @@ pub mod shape;
 pub mod planet;
 pub mod objio;
 pub mod modcode;
+pub mod modbridge;
 pub mod misc;
 pub mod netsync;
 pub mod netgame;
@@ -294,6 +295,10 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(modcode::modcode_package_py, m)?)?;
     m.add_function(wrap_pyfunction!(modcode::modcode_world_addons, m)?)?;
     m.add_function(wrap_pyfunction!(modcode::modcode_client_addons, m)?)?;
+    m.add_class::<modbridge::NativeAddon>()?;
+    m.add_function(wrap_pyfunction!(modbridge::modbridge_native_addons, m)?)?;
+    m.add_function(wrap_pyfunction!(modbridge::modbridge_install_demo, m)?)?;
+    m.add_function(wrap_pyfunction!(modbridge::modbridge_clear, m)?)?;
     m.add_function(wrap_pyfunction!(buildkit::bk_spawn, m)?)?;
     m.add_function(wrap_pyfunction!(buildkit::bk_ensure, m)?)?;
     m.add_function(wrap_pyfunction!(buildkit::bk_ground_fn, m)?)?;

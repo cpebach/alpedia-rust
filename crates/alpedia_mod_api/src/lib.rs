@@ -11,8 +11,11 @@
 //! - メソッド名・意味は本体 `dev/native/alpedia_core/src/game/hooks.rs` の Addon と同じ。
 //!   追加で [`Addon::on_event`]（目標・章などの合図）と [`Addon::tick`] を持つ。
 //! - 画面のパネル（GUI）は [`Panel`]（client 側。実接続は P4 の view 移植とき）。
+//! - 登録はワールドごとに新しい実体を作る [`register_factory`]（推奨）か、1 回限りの [`register`]。
+//!   本体（alpedia_core）はワールドを作る時 [`make_all`] で実体を引き取り、Python 側の Addon と
+//!   同じ顔の `NativeAddon`（core 側 game/modbridge.rs）に包んで `world.addons` に足す。
 
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use pyo3::prelude::*;
 
@@ -165,9 +168,9 @@ pub trait Addon {
     fn on_water(&mut self, _world: Obj, _hit: Obj) -> bool {
         false
     }
-    /// ジェットパック：(使えるか, 噴射の向き)
-    fn jetpack(&mut self, _world: Obj, _player: Obj, _dt: f64, thrust_dir: Obj) -> (bool, Obj) {
-        (true, thrust_dir)
+    /// ジェットパック：(使えるか, 噴射の向き)。None は決めない（本体は今の状態をそのまま通す）
+    fn jetpack(&mut self, _world: Obj, _player: Obj, _dt: f64, _thrust_dir: Obj) -> Option<(bool, Obj)> {
+        None
     }
 
     // --- マルチプレイ（LAN） -------------------------------------------------
@@ -232,14 +235,46 @@ fn global() -> &'static Mutex<Vec<Box<dyn Addon + Send>>> {
     REG.get_or_init(|| Mutex::new(Vec::new()))
 }
 
-/// ネイティブ MOD を登録する（MOD クレートの init・本体の起動時）。
+fn factories() -> &'static Mutex<Vec<(&'static str, Arc<dyn Fn() -> Box<dyn Addon + Send> + Send + Sync>)>> {
+    static FAC: OnceLock<Mutex<Vec<(&'static str, Arc<dyn Fn() -> Box<dyn Addon + Send> + Send + Sync>)>>> = OnceLock::new();
+    FAC.get_or_init(|| Mutex::new(Vec::new()))
+}
+
+/// ネイティブ MOD を登録する（MOD クレートの init・本体の起動時）。**ワールド 1 回限り**の実体。
+/// 每次ワールドで新しい実体を作らせるには [`register_factory`] を使うこと（遊ぶ MOD はそちら）。
 /// 最終形（P5・CPython なし）では linkme の分散スライスに置き換えて 1 行で生える形にする。
 /// 依存クレートがオフラインで増やせないため、当面は明示登録。
 pub fn register(a: Box<dyn Addon + Send>) {
+    if factories().lock().unwrap().iter().any(|(n, _)| *n == a.name()) {
+        return; // 同じ名前の工場が既にある
+    }
     let mut g = global().lock().unwrap();
     if !g.iter().any(|e| e.name() == a.name()) {
         g.push(a);
     }
+}
+
+/// 「ワールドごとに新しい実体を 1 つ作る」工場を登録する（推奨）。名前で重複排除する。
+pub fn register_factory(name: &'static str, f: impl Fn() -> Box<dyn Addon + Send> + Send + Sync + 'static) {
+    if global().lock().unwrap().iter().any(|a| a.name() == name) || factories().lock().unwrap().iter().any(|(n, _)| *n == name) {
+        return;
+    }
+    factories().lock().unwrap().push((name, Arc::new(f)));
+}
+
+/// ワールド 1 回分の実体を作る（ワールド読み込み時）。
+/// 工場は何度呼んでも新しい物を作り、[`register`] の一回物は最初の 1 回だけ出る。
+pub fn make_all() -> Vec<Box<dyn Addon + Send>> {
+    let facs: Vec<_> = factories().lock().unwrap().iter().map(|(_, f)| Arc::clone(f)).collect();
+    let mut out: Vec<Box<dyn Addon + Send>> = facs.iter().map(|f| f()).collect();
+    out.extend(std::mem::take(&mut *global().lock().unwrap()));
+    out
+}
+
+/// 登録を消す（テストの隔離・将来の hot reload）
+pub fn clear_registered() {
+    global().lock().unwrap().clear();
+    factories().lock().unwrap().clear();
 }
 
 /// 登録済みを全部取り出す（ワールド読み込み時。取り出し後は空になる）
@@ -340,8 +375,16 @@ mod tests {
         reg.tick_all(1.0 / 60.0);
     }
 
+    /// グローバル登録を使うテストを直列にする（make_all の取り出しと競合しないように）
+    fn lock() -> std::sync::MutexGuard<'static, ()> {
+        static L: OnceLock<Mutex<()>> = OnceLock::new();
+        L.get_or_init(|| Mutex::new(())).lock().unwrap_or_else(|e| e.into_inner())
+    }
+
     #[test]
     fn global_register_dedup_take() {
+        let _g = lock();
+        clear_registered();
         // 他のテストと共有のグローバルなので、取れる数だけ見る（重複排除が動けば OK）
         let before = registered();
         register(Box::new(DemoMod { broken: 0 }));
@@ -350,6 +393,20 @@ mod tests {
         let taken = take_all();
         assert_eq!(taken.len(), before + 1);
         assert_eq!(registered(), 0);
+    }
+
+    /// 工場はワールドごとに新しい実体を作り、一回物は 1 回だけ出る（clear_registered で消える）
+    #[test]
+    fn factories_and_clear() {
+        let _g = lock();
+        clear_registered();
+        register_factory("demo", || Box::new(DemoMod { broken: 0 }));
+        register_factory("demo", || Box::new(DemoMod { broken: 0 })); // 同じ名前は弾く
+        register(Box::new(DemoMod { broken: 0 })); // 工場と同じ名前の一回物は入らない
+        assert_eq!(make_all().len(), 1);
+        assert_eq!(make_all().len(), 1); // 工場は次のワールドでも使える（一回物は消えている）
+        clear_registered();
+        assert_eq!(make_all().len(), 0);
     }
 
     /// CPython なしの cargo test でも結べる（Py<PyAny> は所有型なので object safe のまま）
