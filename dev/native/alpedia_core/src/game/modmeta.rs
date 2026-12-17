@@ -277,3 +277,56 @@ pub fn config_load<'py>(py: Python<'py>, defaults: &Bound<'py, PyAny>) -> R<Boun
     }
     Ok(cfg)
 }
+
+// ---------------------------------------------------------------------------
+// 既定の設定値（alpedia-rust P1: dev/main/config.py の DEFAULTS をここへ移植した）
+// ---------------------------------------------------------------------------
+
+/// 既定値の JSON。config_load と同じく実行時に json.loads で dict にする。
+/// 意味（コメントの要約）: window=画面 / graphics=描画距離・ブロック見た目 / controls=キー割り当て /
+/// physics=軽量化（剛体化・遠方レール・処理距離・結合直後のsettling）/ game=初期ワールド・言語・エディタ /
+/// audio=音量% / multiplayer=LAN / log_level
+const CONFIG_DEFAULTS_JSON: &str = r#"
+{
+  "window": {"width": 1280, "height": 720, "fullscreen": false, "vsync": true},
+  "graphics": {"fov": 80, "terrain_patch_cells": 48, "terrain_patch_step": 1.0, "view_distance": 3000,
+               "terrain_far_detail": 360,
+               "load_distance": 400.0,
+               "decal_distance": 30.0,
+               "block_edges": true, "block_ao": true,
+               "city_detail_distance": 100.0, "city_view_distance": 2500.0,
+               "debug_hud": false},
+  "controls": {
+    "mouse_sensitivity": 60.0,
+    "forward": "w", "back": "s", "left": "a", "right": "d",
+    "jump": "space", "down": "left control", "jetpack": "f",
+    "interact": "e", "rotate": "r", "edit_script": "p", "new_construct": "n",
+    "save": "f5", "export": "f9", "import": "f8", "toggle_help": "f1", "inventory": "i", "city_marker": "m", "map": "k",
+    "third_person": "v", "camera_mode": "c", "story_menu": "j", "debug_hud": "f3",
+    "touch": false
+  },
+  "physics": {"tick_rate": 60, "substeps": 3, "iterations": 2,
+              "rigid_enabled": true, "rails_enabled": true, "rails_distance": 400.0,
+              "process_distance": 1500.0,
+              "merge_settle_time": 1.0, "merge_settle_acc": 30.0,
+              "threads": 0},
+  "game": {"default_world": "scenario", "language": "ja", "editor": ""},
+  "audio": {"bgm": 60, "sfx": 80},
+  "multiplayer": {"name": "", "port": 47620},
+  "log_level": "INFO"
+}
+"#;
+
+/// 既定の設定（dict）。Python 側に DEFAULTS は無い（alpedia-rust P1）
+#[pyfunction]
+pub fn config_defaults<'py>(py: Python<'py>) -> R<Bound<'py, PyDict>> {
+    let v = crate::game::imp(py, "json")?.getattr("loads")?.call1((CONFIG_DEFAULTS_JSON,))?;
+    Ok(v.downcast_into::<PyDict>()?)
+}
+
+/// config/settings.json を既定値込みで読む（Python に既定値を渡させない版）
+#[pyfunction]
+pub fn config_load_default<'py>(py: Python<'py>) -> R<Bound<'py, PyDict>> {
+    let defaults = config_defaults(py)?;
+    config_load(py, defaults.as_any())
+}

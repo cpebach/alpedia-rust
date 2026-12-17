@@ -273,6 +273,7 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(misc::app_rust_view_ok, m)?)?;
     m.add_function(wrap_pyfunction!(misc::app_main, m)?)?;
     m.add_function(wrap_pyfunction!(misc::app_run_headless, m)?)?;
+    m.add_function(wrap_pyfunction!(misc::content_readme, m)?)?;
     m.add_function(wrap_pyfunction!(misc::content_rot_for, m)?)?;
     m.add_function(wrap_pyfunction!(misc::rod_starter_program, m)?)?;
     m.add_function(wrap_pyfunction!(misc::rod_solution_program, m)?)?;
@@ -452,6 +453,8 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(modmeta::modmeta_world_preset, m)?)?;
     m.add_function(wrap_pyfunction!(modmeta::config_merge, m)?)?;
     m.add_function(wrap_pyfunction!(modmeta::config_load, m)?)?;
+    m.add_function(wrap_pyfunction!(modmeta::config_defaults, m)?)?;
+    m.add_function(wrap_pyfunction!(modmeta::config_load_default, m)?)?;
     m.add_function(wrap_pyfunction!(devices::dev_rebuild_networks, m)?)?;
     m.add_function(wrap_pyfunction!(devices::dev_is_fluid, m)?)?;
     m.add_function(wrap_pyfunction!(devices::dev_valve_opening, m)?)?;

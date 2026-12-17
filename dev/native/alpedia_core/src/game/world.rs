@@ -538,7 +538,7 @@ impl World {
     /// scripts/README.txt を今の版の説明に合わせる（古いワールドに古い説明が残らないように）
     pub(crate) fn _refresh_script_readme(slf: &Bound<'_, Self>) -> R<()> {
         let py = slf.py();
-        let text = imp(py, "main.content")?.getattr("SCRIPT_README")?;
+        let text = crate::game::misc::SCRIPT_README.to_object(py).into_bound(py);
         let p = Self::g_dir(slf)?.call_method1("__truediv__", ("scripts",))?.call_method1("__truediv__", ("README.txt",))?;
         let enc = [("encoding", "utf-8")].into_py_dict_bound(py);
         let r: R<()> = (|| {

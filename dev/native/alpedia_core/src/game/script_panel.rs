@@ -268,7 +268,7 @@ impl ScriptPanel {
     }
     pub(crate) fn readme<'py>(slf: &Bound<'py, Self>) -> R<B<'py>> {
         let py = slf.py();
-        let txt = imp(py, "main.content")?.getattr("SCRIPT_README")?;
+        let txt = crate::game::misc::SCRIPT_README.to_object(py).into_bound(py);
         let p = Self::scripts_dir(slf)?.call_method1("__truediv__", ("README.txt",))?;
         if !p.pexists()?.is_truthy()? || !p.call_method("read_text", (), Some(&utf8(py)?))?.eq(&txt)? {
             // 古い版の説明は書き直す
