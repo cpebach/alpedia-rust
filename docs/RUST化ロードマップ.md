@@ -40,3 +40,6 @@
 |---|---|
 | 2026-12-17 | リポジトリ作成（alpedia 1a99ed1 をフォーク）、ロードマップ策定 |
 | 2026-12-17 | **P0 完了**: ルート Cargo ワークスペース化（core/view/mod_api）＋ MOD API 第一案 `alpedia_mod_api`（テスト付き）＋ CI 修正 |
+| 2026-12-18 | P1-1: `config.DEFAULTS` → `config_defaults()`、`content.SCRIPT_README` → `misc.rs` const（Rust 側の `imp("main.content")` 3 箇所も削除）。既定値は HEAD と deep-diff 一致確認 |
+| 2026-12-18 | P1-2: `blocks.py` の表 26 種（STATEMENTS/SENSORS/EXPR_PALETTE など）→ `blocks.rs` の `TABLES_JSON` + `blocks_tables()`。HEAD と deep-diff 一致・181 テスト OK。blocks.py 266→78 行 |
+| 2026-12-18 | P1 残りの方針: `rail.py`(789)/`scenery.py`/`bedlift.py`/`tutorial_*` は Addon・機器 behavior 依存なので P2（MOD 実行系の Rust 化）とまとめて移植。`client_rs/map_screen/seat_screen` は view 側 UI 移植（P4 寄り）。P1 で残るのは定数入り口系（construct/shape の事前計算、path/log/native の入口） |

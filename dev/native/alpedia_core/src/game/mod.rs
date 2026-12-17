@@ -364,6 +364,7 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<registry::Registry>()?;
     m.add_function(wrap_pyfunction!(registry::registry_defaults, m)?)?;
     m.add_function(wrap_pyfunction!(registry::registry_deep_merge, m)?)?;
+    m.add_function(wrap_pyfunction!(blocks::blocks_tables, m)?)?;
     m.add_function(wrap_pyfunction!(blocks::blocks_value_kind, m)?)?;
     m.add_function(wrap_pyfunction!(blocks::blocks_fits, m)?)?;
     m.add_function(wrap_pyfunction!(blocks::blocks_label_parts, m)?)?;
