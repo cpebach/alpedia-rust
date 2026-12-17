@@ -1,0 +1,41 @@
+# alpedia-rust 全体Rust化ロードマップ
+
+> このリポジトリは [cpebach/alpedia](https://github.com/cpebach/alpedia) を 1a99ed1（2026-12-17）でフォークし、
+> 残っている Python をぜんぶ Rust に移植するための作業場です。
+
+## 現状（フォーク時点の実測）
+
+| 言語 | 行数 | 内訳 |
+|---|---:|---|
+| Rust | 64,020 | `dev/native/alpedia_core`（物理・ゲーム本体・画面. pyo3）＋ `dev/native/alpedia_view`（wgpu 描画・音声） |
+| Python | 35,340 | 190 ファイル。うち約 3,600 行は Rust 版の薄い再エクスポート（shim）。実質の移植対象は約 27,000 行 |
+
+すでにエンジン本体（物理・ワールド・描画・UI）は Rust 化済みで、Python は「入口・MOD・ムービー制作ツール・便利道具・テスト」に残っている。
+
+## 基本方針
+
+1. **常動く分支を保つ** — 移植のたびに `dev/tests`（pytest）と `cargo test`（alpedia_core は `--no-default-features`）を通す
+2. **Python 側 API は変えない** — 移植中は pyo3 shim（Python から見て同じ顔の Rust）に置き、後で shim ごと外す
+3. **MOD は最終的に Rust クレート** — `alpedia::mod` API（trait + linkme 登録）。過渡期は既存 Python MOD と併存可能にする
+4. **終了条件** — CPython を埋め込まない `cargo run` 単体バイナリで、ストーリー「それでも」が序章〜終章まで遊べる（パッケージ版から Python 同梱を削除）
+
+## フェーズ
+
+- [ ] **P0 足場** — Cargo ワークスペース整備（alpedia_core / alpedia_view / alpedia_mod_api / alpedia_app）、CI で cargo test + pytest の両方を回す
+- [ ] **P1 dev/main の残 Python（約 2,300 行）** — `rail.py(789)` `tutorial_drone.py(220)` `bedlift.py(135)` `client_rs/map_screen.py(494)` `client_rs/seat_screen.py(147)` `config.py` `paths.py` `log.py` `content.py` `netclient/netserver` `fastphys.py` `extensions.py` `terrain_earth.py` `tutorial*.py` `winperf.py` → alpedia_core へ
+- [ ] **P2 MOD 実行系の Rust 化** — `modcode`/`modmeta`/`hooks` の MOD 呼び出しを Rust 側ネイティブ登録に拡張（`alpedia_mod_api` クレート）。addon イベント・ブロック定義・GUI パネルの trait を決める
+- [ ] **P3 MOD 本体の移植（約 15,600 行）** — 大きい順: `story/addon.py(2257)` `megalopolis/transit.py(1471)` `city/cities.py(1009)` `megalopolis/addon.py(817)` `story/sites.py(702)` `story/programs.py(605)` `megalopolis/build.py(566)` `city/cliffside.py(533)` `city/ui.py(532)` `city/client.py(344)` `story/client.py(457)` `city/citylife.py(485)` `city/settlements.py(451)` `city/metro.py(395)` `scenario_blocks/addon.py(355)` `city/blockify.py(297)` `city/politics.py(285)` …（計62ファイル。MOD ごとに分支・`test_story.py` 等は移植後も通す）
+- [ ] **P4 movies/cinema（約 5,900 行）** — 収録用オフラインレンダを alpedia_view 側に移植（`cinema/fx.py(657)` `actor.py(439)` `scenes/lib.py(552)` …）。シーン定義（m01〜m11）は Rust データ＋関数で記述
+- [ ] **P5 道具・梱包・テスト** — `dev/tools/*`（約 2,100 行）を xtask 化、`packages/windows/build/*` を Rust ビルドスクリプト化、pytest 12 本（約 4,800 行）を cargo test / Rust 連携テストへ、CPython 削除
+
+## 作業ルール
+
+- 1 モジュール = 1 commit（上と合わせる。issue 番号 A-xx / C-xx を流用）
+- 移植した Python ファイルは同じ commit で shim 化 or 削除
+- 動かなくなったら容赦なく revert（進捗表はこのファイルのチェックボックス）
+
+## 進捗
+
+| 日付 | やったこと |
+|---|---|
+| 2026-12-17 | リポジトリ作成（alpedia 1a99ed1 をフォーク）、ロードマップ策定 |

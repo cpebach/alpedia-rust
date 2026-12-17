@@ -1,4 +1,7 @@
-# Alpedia
+# Alpedia（alpedia-rust: 全体Rust化フォーク）
+
+> この分支は [cpebach/alpedia](https://github.com/cpebach/alpedia) の Python 部分をぜんぶ Rust に移植する作業用です。
+> 計画と進捗は `docs/RUST化ロードマップ.md`。本体（Python 版）は上流の main を見てください。
 
 物理演算つきのボクセルサンドボックスゲーム（Minecraft × KSP）。このフォルダは次の3つに分かれています。
 
