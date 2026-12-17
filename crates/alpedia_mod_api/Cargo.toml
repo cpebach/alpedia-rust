@@ -1,7 +1,9 @@
 [package]
 name = "alpedia_mod_api"
 version = "0.1.0"
-description = "Alpedia の Rust MOD API（P2 設計の第一案）。ゲーム本体（alpedia_core）とは依存しない形にして、MOD 側はこれだけ見れば書けるようにする。"
+description = "Alpedia の Rust MOD API。MOD 側はこれだけ見れば書ける（Addon trait は本体 game/hooks.rs の 35 口と 1:1）。"
 edition.workspace = true
 
 [dependencies]
+# 過渡期は world などの「物」が Python オブジェクトのまま渡る（P5 でネイティブハンドルへ差し替え）
+pyo3 = { version = "0.22", default-features = false, features = ["abi3-py310"] }
