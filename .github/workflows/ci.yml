@@ -80,7 +80,8 @@ jobs:
         run: |
           PYO3_CONFIG_FILE="$RUNNER_TEMP/pyo3_abi3.txt" cargo build --profile ci --features abi3
           mkdir -p ../../lib
-          cp target/ci/alpedia_core.dll ../../lib/alpedia_core.pyd
+          # ワークスペースがルートなので、でき物はリポジトリ直下の target\ci にある
+          cp ../../../target/ci/alpedia_core.dll ../../lib/alpedia_core.pyd
 
       - name: 物理コアを読み込めるか
         working-directory: dev
