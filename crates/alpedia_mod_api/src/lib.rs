@@ -14,6 +14,10 @@
 //! - 登録はワールドごとに新しい実体を作る [`register_factory`]（推奨）か、1 回限りの [`register`]。
 //!   本体（alpedia_core）はワールドを作る時 [`make_all`] で実体を引き取り、Python 側の Addon と
 //!   同じ顔の `NativeAddon`（core 側 game/modbridge.rs）に包んで `world.addons` に足す。
+//! - ブロック定義（[`BlockDef`]）は素材表 `Registry` が読み込む時に [`definitions`] で受け取る
+//!   （実体は消費しない。core 側は石の定義を継承して素材に足す。上書きは MOD の JSON 側から）。
+//! - 合図（[`GameEvent`]）は本体のブロック破壊で自動配りのほか、Python 側からも
+//!   `modbridge_emit_event(world.addons, "goal", {...})` で配れる（ストーリー・テスト用）。
 
 use std::sync::{Arc, Mutex, OnceLock};
 
@@ -22,8 +26,9 @@ use pyo3::prelude::*;
 /// 引数の型のおさらい（Python 側のオブジェクト。None でも作れる）
 pub type Obj = Py<PyAny>;
 
-/// ゲーム本体から MOD への合図（目標判定・章の進行など。hooks に無い「こと」の通知）
-#[non_exhaustive]
+/// ゲーム本体から MOD への合図（目標判定・章の進行など。hooks に無い「こと」の通知）。
+/// 変数は増える予定なので、MOD 側は `_` の腕を残してマッチすること（本体が作る側なので
+/// non_exhaustive にすると本体が作れなくなる）
 #[derive(Debug)]
 pub enum GameEvent<'a> {
     /// プレイヤーが目標を達成した（story の check_<goal> 相当）
@@ -287,6 +292,34 @@ pub fn registered() -> usize {
     global().lock().unwrap().len()
 }
 
+/// MOD 1 つ分の定義のかたまり（source = MOD 名）
+#[derive(Debug, Clone)]
+pub struct Definitions {
+    pub source: &'static str,
+    pub blocks: Vec<BlockDef>,
+    pub goals: Vec<GoalDef>,
+}
+
+/// 登録済みの全 MOD からブロック・目標の**定義だけ**集める（素材表の読み込み時。実体は消費しない。
+/// 工場からは検査用の新しい実体を 1 つ作って捨てる。`blocks()`/`goals()` は登録の関数を
+/// 呼ばない読み取り専用であること — 一回物の実体は一時的に預かる間ロックを持つ）
+pub fn definitions() -> Vec<Definitions> {
+    let facs: Vec<_> = factories().lock().unwrap().iter().map(|(n, f)| (*n, Arc::clone(f))).collect();
+    let mut out: Vec<Definitions> = facs
+        .into_iter()
+        .map(|(n, f)| {
+            let a = f();
+            Definitions { source: n, blocks: a.blocks(), goals: a.goals() }
+        })
+        .collect();
+    let one_shot = std::mem::take(&mut *global().lock().unwrap());
+    for a in one_shot.iter() {
+        out.push(Definitions { source: a.name(), blocks: a.blocks(), goals: a.goals() });
+    }
+    global().lock().unwrap().extend(one_shot);
+    out
+}
+
 /// 1 ワールド分の MOD あつまり（本体側が読み込み時に make して、ティックごとに呼ぶ）
 #[derive(Default)]
 pub struct ModRegistry {
@@ -414,5 +447,23 @@ mod tests {
     fn object_safe() {
         let b: Box<dyn Addon> = Box::new(DemoMod { broken: 0 });
         assert_eq!(b.name(), "demo");
+    }
+
+    /// 定義だけ集める（実体は消費しない。工場は毎回調べ用、一回物は集めた後も元に戻る）
+    #[test]
+    fn definitions_no_consume() {
+        let _g = lock();
+        clear_registered();
+        register_factory("demo", || Box::new(DemoMod { broken: 0 }));
+        let defs = definitions();
+        let d = defs.iter().find(|d| d.source == "demo").expect("demo の定義が見つからない");
+        assert!(d.blocks.iter().any(|b| b.id == "demo.block"));
+        assert!(d.goals.iter().any(|g| g.id == "demo_first"));
+        assert_eq!(make_all().len(), 1); // 実体は消費されていない
+        clear_registered();
+        register(Box::new(DemoMod { broken: 0 }));
+        assert!(definitions().iter().any(|d| d.source == "demo"));
+        assert_eq!(registered(), 1); // 一回物も戻っている
+        clear_registered();
     }
 }

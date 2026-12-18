@@ -425,6 +425,14 @@ impl Registry {
         Ok(parts.join(sep))
     }
 
+    /// プログラムから 1 つ定義を足す（JSON ファイルと同じ形の dict。ネイティブ MOD・ツール用）。
+    /// 継承・上書き・type 検査は JSON と同じ約束。失敗は errors に書いて false を返す
+    #[pyo3(signature = (cat, item, source="native", allow_override=false))]
+    pub(crate) fn add_def(&self, py: Python<'_>, cat: &str, item: &Bound<'_, PyAny>, source: &str, allow_override: bool) -> PyResult<bool> {
+        let root = path_attr(py, "SAUCE")?;
+        self.add(py, cat, item, &root, source, allow_override, "<native>")
+    }
+
     #[pyo3(signature = (enabled_mods=Vec::new()))]
     fn load(slf: Bound<'_, Self>, enabled_mods: Vec<String>) -> PyResult<Bound<'_, Self>> {
         let py = slf.py();
@@ -463,6 +471,12 @@ impl Registry {
             me.loaded_mods.bind(py).append(m)?;
             log.call_method1("info", ("MOD 読み込み完了: %s（%d 件）", m, n))?;
         }
+        drop(me);
+        let n_native = crate::game::modbridge::register_native_defs(py, &slf.borrow())?;
+        if n_native > 0 {
+            log.call_method1("info", ("ネイティブ MOD のブロック定義: %d 件", n_native))?;
+        }
+        let me = slf.borrow();
         let counts = PyDict::new_bound(py);
         for c in CATEGORIES {
             counts.set_item(c, me.cat(py, c)?.len())?;

@@ -299,6 +299,8 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(modbridge::modbridge_native_addons, m)?)?;
     m.add_function(wrap_pyfunction!(modbridge::modbridge_install_demo, m)?)?;
     m.add_function(wrap_pyfunction!(modbridge::modbridge_clear, m)?)?;
+    m.add_function(wrap_pyfunction!(modbridge::modbridge_emit_event, m)?)?;
+    m.add_function(wrap_pyfunction!(modbridge::modbridge_demo_last_event, m)?)?;
     m.add_function(wrap_pyfunction!(buildkit::bk_spawn, m)?)?;
     m.add_function(wrap_pyfunction!(buildkit::bk_ensure, m)?)?;
     m.add_function(wrap_pyfunction!(buildkit::bk_ground_fn, m)?)?;

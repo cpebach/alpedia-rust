@@ -1,8 +1,10 @@
-"""Rust ネイティブ MOD（alpedia_mod_api）が Python 側 Addon として動くこと（P2-2）。
+"""Rust ネイティブ MOD（alpedia_mod_api）が Python 側 Addon として動くこと（P2-2・P2-3）。
 
 - modcode.world_addons の列に、登録したネイティブ MOD が Python MOD と同じ顔で混ざる
 - hooks.py の Addon と同じ口が全部あり、既定の返り値の形も同じ（set/list・真の bool か None・タプル）
 - 工場（register_factory）はワールドごとに新しい実体を作る
+- ブロック定義が Registry の素材表に載る（石の物性をついで、表示名と質量だけ差し替え）
+- GameEvent（目標・ブロック破壊など）が emit_event でネイティブ MOD に届く
 """
 import sys
 import unittest
@@ -84,6 +86,54 @@ class NativeModBridge(unittest.TestCase):
         a.on_load(None)
         a.on_save(None)
         a.after_physics(None, None)
+
+
+class NativeBlockDefsAndEvents(unittest.TestCase):
+    def setUp(self):
+        _c.modbridge_install_demo()
+
+    def tearDown(self):
+        _c.modbridge_clear()
+
+    def test_native_block_lands_in_registry(self):
+        from main.registry import Registry
+        reg = Registry().load([])
+        d = reg.get("materials", "demo.block")
+        self.assertTrue(d)
+        self.assertEqual(d["name"], "実演ブロック")
+        self.assertEqual(d["mass"], 120.0)
+        self.assertEqual(d["_source"], "_native_demo")
+        rock = reg.get("materials", "rock")
+        for k in ("density", "stiffness", "friction", "texture"):
+            self.assertEqual(d[k], rock[k])  # 石の物性をついでいる
+        self.assertEqual(list(reg.get("materials", "nope.block") or []), [])
+
+    def test_emit_event_reaches_native(self):
+        addons = modcode.world_addons([])
+        self.assertIsNone(_c.modbridge_demo_last_event())
+        n = _c.modbridge_emit_event(addons, "goal", {"goal": "demo_first"})
+        self.assertGreaterEqual(n, 1)
+        ev = _c.modbridge_demo_last_event()
+        self.assertIn("GoalReached", ev)
+        self.assertIn("demo_first", ev)
+        _c.modbridge_emit_event(addons, "block_broken", {"block": "demo.block", "x": 1.0, "y": 2.0, "z": 3.0})
+        self.assertIn("BlockBroken", _c.modbridge_demo_last_event())
+        _c.modbridge_emit_event(addons, "player", {"name": "たろう", "online": True})
+        self.assertIn("PlayerChanged", _c.modbridge_demo_last_event())
+
+    def test_emit_event_bad_input(self):
+        addons = modcode.world_addons([])
+        with self.assertRaises(ValueError):
+            _c.modbridge_emit_event(addons, "nani", {})
+        with self.assertRaises(KeyError):
+            _c.modbridge_emit_event(addons, "goal", {})
+
+    def test_add_def_rejects_bad_cat(self):
+        from main.registry import Registry
+        reg = Registry().load([])
+        with self.assertRaises(KeyError):
+            reg.add_def("nani", {"id": "x"})
+        self.assertFalse(reg.add_def("materials", {"name": "id なし"}))  # errors に入って False
 
 
 if __name__ == "__main__":

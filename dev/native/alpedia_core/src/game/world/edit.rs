@@ -255,8 +255,12 @@ impl World {
         }
         Construct::remove_voxels(con(&c)?, &IntoPy::<PyObject>::into_py(vec![i], c.py()).into_bound(c.py())).map(|v| IntoPy::<PyObject>::into_py(v, c.py()).into_bound(c.py()))?;
         let item: (&str, Bound<'_, PyAny>) = if dev.is_truthy()? { ("device", dev.get_item("def")?) } else { ("material", mat) };
+        let block_name = item.1.str()?.to_string();
         let item: PyObject = item.into_py(py);
         Self::refund(slf, &Self::item_cost(slf, item.bind(py))?)?;
+        let pt: [f64; 3] = hit.get_item("point").ok().map(|p| v3(&p)).transpose()?.unwrap_or([0.0; 3]);
+        crate::game::modbridge::dispatch_event(&Self::g_addons(slf)?,
+            alpedia_mod_api::GameEvent::BlockBroken { block: &block_name, x: pt[0], y: pt[1], z: pt[2] })?;
         if Construct::n(con(&c)?)? == 0 {
             Self::g_constructs(slf)?.del_item(&cid)?;
         } else {

@@ -9,11 +9,14 @@
 //! None、jetpack は (使えるか, 噴射の向き) のタプル。trait が None を返した jetpack は
 //! 「決めない」なので、プレイヤーの今の状態をそのまま通す）。
 
+use std::sync::Mutex;
+
 use alpedia_mod_api as api;
 use pyo3::prelude::*;
 use pyo3::types::{PyBool, PyDict, PyList, PyTuple};
 
 use crate::game::player::{ply, Player};
+use crate::game::registry::Registry;
 
 /// Rust MOD 1 つを、Python 側 Addon と同じ顔で見せる器
 #[pyclass(module = "alpedia_core")]
@@ -201,11 +204,83 @@ impl NativeAddon {
     }
 }
 
+// ---------------------------------------------------------------- 定義注入・合図
+
+/// ネイティブ MOD のブロック定義を素材表に足す（Registry.load から呼ぶ）。
+/// 決め事: 「石」の定義を継承して表示名と質量だけ差し替える（テクスチャ・物性は MOD の JSON で
+/// `{"id": "...", "extends": "demo.block"}` と書けば上書きできる）。同じ ID が既にある場合は
+/// errors に書いてスキップ（JSON の定義が優先）
+pub fn register_native_defs(py: Python<'_>, reg: &Registry) -> PyResult<usize> {
+    let mut n = 0;
+    for d in api::definitions() {
+        for b in d.blocks {
+            let item = PyDict::new_bound(py);
+            item.set_item("id", b.id)?;
+            item.set_item("name", b.display)?;
+            item.set_item("mass", b.mass)?;
+            item.set_item("extends", "rock")?;
+            if reg.add_def(py, "materials", item.as_any(), d.source, false)? {
+                n += 1;
+            }
+        }
+    }
+    Ok(n)
+}
+
+/// addons の列（world.addons など）からネイティブ MOD だけを選んで GameEvent を配る。
+/// Python MOD は素通り（向こうの合図系は story 側が持っている）。borrow 中（再入）は安全に飛ばす
+pub fn dispatch_event(addons: &Bound<'_, PyAny>, ev: api::GameEvent) -> PyResult<usize> {
+    let mut n = 0;
+    for a in addons.iter()? {
+        let a = a?;
+        if let Ok(nd) = a.downcast::<NativeAddon>() {
+            if let Ok(mut b) = nd.try_borrow_mut() {
+                b.inner.on_event(&ev);
+                n += 1;
+            }
+        }
+    }
+    Ok(n)
+}
+
+/// Python・story 側からネイティブ MOD へ合図を配る（P3 で story が Rust 化したら本体から直接配る）。
+/// kind: "goal" {goal} / "block_broken" {block,x,y,z} / "chapter" {chapter} / "player" {name,online} / "radio" {clip}
+#[pyfunction]
+#[pyo3(signature = (addons, kind, args=None))]
+pub fn modbridge_emit_event(py: Python<'_>, addons: &Bound<'_, PyAny>, kind: &str, args: Option<Bound<'_, PyDict>>) -> PyResult<usize> {
+    let g = args.unwrap_or_else(|| PyDict::new_bound(py));
+    let s = |k: &str| -> PyResult<String> {
+        g.get_item(k)?.ok_or_else(|| pyo3::exceptions::PyKeyError::new_err(format!("{kind}: '{k}' が無い")))?.extract()
+    };
+    let f = |k: &str| -> PyResult<f64> {
+        g.get_item(k)?.ok_or_else(|| pyo3::exceptions::PyKeyError::new_err(format!("{kind}: '{k}' が無い")))?.extract()
+    };
+    let n = match kind {
+        "goal" => { let v = s("goal")?; dispatch_event(addons, api::GameEvent::GoalReached { goal: &v })? }
+        "block_broken" => {
+            let (b, x, y, z) = (s("block")?, f("x")?, f("y")?, f("z")?);
+            dispatch_event(addons, api::GameEvent::BlockBroken { block: &b, x, y, z })?
+        }
+        "chapter" => { let v = s("chapter")?; dispatch_event(addons, api::GameEvent::ChapterChanged { chapter: &v })? }
+        "player" => {
+            let v = s("name")?;
+            let on: bool = g.get_item("online")?.ok_or_else(|| pyo3::exceptions::PyKeyError::new_err("player: 'online' が無い"))?.extract()?;
+            dispatch_event(addons, api::GameEvent::PlayerChanged { name: &v, online: on })?
+        }
+        "radio" => { let v = s("clip")?; dispatch_event(addons, api::GameEvent::RadioPlayed { clip: &v })? }
+        _ => return Err(pyo3::exceptions::PyValueError::new_err(format!("unknown kind: {kind}"))),
+    };
+    Ok(n)
+}
+
 // ---------------------------------------------------------------- 登録・検査用
 
 /// 動作検査用のネイティブ MOD（dev/tests/test_native_mods.py が立てる。何も触らない安全な物）
 #[derive(Default)]
 struct DemoAddon;
+
+/// 実演 MOD が最後に受け取った合図（検査用。install でリセット）
+static DEMO_LAST_EVENT: Mutex<Option<String>> = Mutex::new(None);
 
 impl api::Addon for DemoAddon {
     fn name(&self) -> &'static str {
@@ -219,6 +294,9 @@ impl api::Addon for DemoAddon {
     }
     fn jetpack(&mut self, _world: api::Obj, _player: api::Obj, _dt: f64, thrust_dir: api::Obj) -> Option<(bool, api::Obj)> {
         Some((true, thrust_dir))
+    }
+    fn on_event(&mut self, ev: &api::GameEvent) {
+        *DEMO_LAST_EVENT.lock().unwrap_or_else(|e| e.into_inner()) = Some(format!("{ev:?}"));
     }
 }
 
@@ -235,10 +313,17 @@ pub fn modbridge_native_addons<'py>(py: Python<'py>) -> PyResult<Bound<'py, PyLi
 
 #[pyfunction]
 pub fn modbridge_install_demo() {
+    *DEMO_LAST_EVENT.lock().unwrap_or_else(|e| e.into_inner()) = None;
     api::register_factory("_native_demo", || Box::new(DemoAddon))
 }
 
 #[pyfunction]
 pub fn modbridge_clear() {
     api::clear_registered()
+}
+
+/// 実演 MOD が最後に受け取った合図の文字列（検査用）
+#[pyfunction]
+pub fn modbridge_demo_last_event() -> Option<String> {
+    DEMO_LAST_EVENT.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
