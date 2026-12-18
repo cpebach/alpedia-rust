@@ -50,10 +50,9 @@ impl World {
                     return Self::message(slf, &msg.str()?.to_string());
                 }
             }
-            // ベッド・エレベーター（A-31。main/bedlift.py）
-            let m = imp(py, "main.bedlift")?.call_method1("interact", (slf, &c, i, &p))?;
-            if !m.is_none() {
-                return Self::message(slf, &m.str()?.to_string());
+            // ベッド・エレベーター（A-31。game/bedlift.rs）
+            if let Some(m) = crate::game::bedlift::interact(slf, con(&c)?, i, &p)? {
+                return Self::message(slf, &m);
             }
             if dtype.as_deref() == Some("tank") {
                 // E でタンクの中身を 燃料満タン → 空気満タン → 空 と切り替え

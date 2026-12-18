@@ -16,6 +16,7 @@ pub mod control;
 pub mod scripting;
 pub mod modmeta;
 pub mod devices;
+pub mod bedlift;
 pub mod rarr;
 pub mod construct;
 pub mod world;

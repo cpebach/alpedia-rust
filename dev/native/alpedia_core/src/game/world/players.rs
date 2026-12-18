@@ -79,10 +79,9 @@ impl World {
             _ => Self::g_player(slf)?,
         };
         let mut pos: Option<Bound<'_, PyAny>> = None;
-        // 休んだベッド（A-31）。無ければ MOD（自宅など）
-        let b = imp(py, "main.bedlift")?.call_method1("bed_point", (slf, &p))?;
-        if !b.is_none() {
-            pos = Some(a1(py, v3(&b)?));
+        // 休んだベッド（A-31。game/bedlift.rs）。無ければ MOD（自宅など）
+        if let Some(bp) = crate::game::bedlift::bed_point(slf, &p)? {
+            pos = Some(a1(py, v3(&bp)?));
         }
         for a in Self::addons_v(slf)? {
             if pos.is_some() {
