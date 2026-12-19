@@ -17,6 +17,7 @@ pub mod scripting;
 pub mod modmeta;
 pub mod devices;
 pub mod bedlift;
+pub mod rail;
 pub mod rarr;
 pub mod construct;
 pub mod world;
@@ -447,6 +448,8 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(scenery::scenery_raycast, m)?)?;
     m.add_function(wrap_pyfunction!(scenery::scenery_push_sphere, m)?)?;
     m.add_class::<hooks::Addon>()?;
+    m.add_class::<rail::Track>()?;
+    m.add_class::<rail::RailAddon>()?;
     m.add_class::<survival::SurvivalRules>()?;
     m.add_function(wrap_pyfunction!(survival::survival_mode_of, m)?)?;
     m.add_class::<control::Port>()?;
