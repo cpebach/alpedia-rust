@@ -18,6 +18,7 @@ pub mod modmeta;
 pub mod devices;
 pub mod bedlift;
 pub mod rail;
+pub mod story;
 pub mod rarr;
 pub mod construct;
 pub mod world;
@@ -283,6 +284,7 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(misc::rod_apparatus, m)?)?;
     m.add_function(wrap_pyfunction!(misc::drone_voxels, m)?)?;
     m.add_function(wrap_pyfunction!(misc::drone_remote_voxels, m)?)?;
+    m.add_function(wrap_pyfunction!(story::story_script_json, m)?)?;
     m.add_function(wrap_pyfunction!(misc::geom_box_sdf, m)?)?;
     m.add_function(wrap_pyfunction!(misc::geom_ray_boxes, m)?)?;
     m.add_function(wrap_pyfunction!(misc::winperf_boost, m)?)?;
